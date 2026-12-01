@@ -199,7 +199,7 @@ export function FinancialConfiguration({ owner = "financial-configuration" }: { 
             {canEdit ? "" : " You have read-only access."}
           </p>
           {canEdit ? (
-            <Button variant="outline" onClick={runSeed} disabled={busy}>
+            <Button permission="create" variant="outline" onClick={runSeed} disabled={busy}>
               <Sparkles className="mr-2 size-4" aria-hidden /> Load defaults
             </Button>
           ) : null}
@@ -425,7 +425,7 @@ function SectionShell({
                       {readOnly ? null : (
                         <div className="flex flex-wrap gap-1.5">
                           {(STATUS_TRANSITIONS[v.status] ?? []).map((next) => (
-                            <Button
+                            <Button permission="update"
                               key={next}
                               size="sm"
                               variant={next === "active" ? "default" : "outline"}
@@ -618,10 +618,10 @@ function SettingsSection({
 
         {readOnly ? null : (
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button onClick={() => submit(false)} disabled={busy}>
+            <Button permission="update" onClick={() => submit(false)} disabled={busy}>
               <Save className="mr-2 size-4" aria-hidden /> Save draft
             </Button>
-            <Button variant="outline" onClick={() => submit(true)} disabled={busy}>
+            <Button permission="create" variant="outline" onClick={() => submit(true)} disabled={busy}>
               New version
             </Button>
           </div>
@@ -863,7 +863,7 @@ function ListSection({
             </div>
 
             <div className="mt-4 flex gap-2">
-              <Button onClick={submit} disabled={busy || !form.code || !form.name}>
+              <Button permission={form.id ? "update" : "create"} onClick={submit} disabled={busy || !form.code || !form.name}>
                 {form.id ? <Save className="mr-2 size-4" aria-hidden /> : <Plus className="mr-2 size-4" aria-hidden />}
                 {form.id ? "Save entry" : "Add entry"}
               </Button>
@@ -901,10 +901,10 @@ function ListSection({
                 </div>
                 {readOnly ? null : (
                   <div className="flex gap-1.5">
-                    <Button size="sm" variant="outline" onClick={() => edit(i)}>
+                    <Button permission="update" size="sm" variant="outline" onClick={() => edit(i)}>
                       <Pencil className="size-3.5" aria-hidden />
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => drop(i.id)} disabled={busy}>
+                    <Button permission="delete" size="sm" variant="ghost" onClick={() => drop(i.id)} disabled={busy}>
                       <Trash2 className="size-3.5 text-destructive" aria-hidden />
                     </Button>
                   </div>
@@ -1125,7 +1125,7 @@ function RulesSection({
             </div>
 
             <div className="mt-4 flex gap-2">
-              <Button onClick={submit} disabled={busy || !form.name}>
+              <Button permission={form.id ? "update" : "create"} onClick={submit} disabled={busy || !form.name}>
                 {form.id ? <Save className="mr-2 size-4" aria-hidden /> : <Plus className="mr-2 size-4" aria-hidden />}
                 {form.id ? "Save rule" : "Add rule"}
               </Button>
@@ -1162,10 +1162,10 @@ function RulesSection({
                 </div>
                 {readOnly ? null : (
                   <div className="flex gap-1.5">
-                    <Button size="sm" variant="outline" onClick={() => edit(r)}>
+                    <Button permission="update" size="sm" variant="outline" onClick={() => edit(r)}>
                       <Pencil className="size-3.5" aria-hidden />
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => drop(r.id)} disabled={busy}>
+                    <Button permission="delete" size="sm" variant="ghost" onClick={() => drop(r.id)} disabled={busy}>
                       <Trash2 className="size-3.5 text-destructive" aria-hidden />
                     </Button>
                   </div>

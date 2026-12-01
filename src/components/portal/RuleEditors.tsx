@@ -31,8 +31,8 @@ export function ListEditor({ title, items, defaults, onChange }: { title: string
       </div>
       <div className="flex flex-wrap gap-2">
         <Input className="max-w-xs" value={draft} maxLength={80} placeholder="Add an item" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), add())} />
-        <Button type="button" variant="outline" onClick={add}><Plus className="size-4" /> Add</Button>
-        {missing.length ? <Button type="button" variant="ghost" onClick={() => onChange([...items, ...missing])}><RotateCcw className="size-4" /> Restore defaults</Button> : null}
+        <Button permission="create" type="button" variant="outline" onClick={add}><Plus className="size-4" /> Add</Button>
+        {missing.length ? <Button permission="create" type="button" variant="ghost" onClick={() => onChange([...items, ...missing])}><RotateCcw className="size-4" /> Restore defaults</Button> : null}
       </div>
     </section>
   );
@@ -64,14 +64,14 @@ export function RuleListEditor<R extends EditableRule>({ title, summary, list, m
             <Input className="w-40" value={r.value} maxLength={200} onChange={(e) => update(i, e.target.value)} aria-label={r.label} />
           )}
           {r.unit ? <span className="w-16 text-sm text-muted-foreground">{r.unit}</span> : null}
-          <Button type="button" variant="ghost" size="icon" aria-label={`Delete ${r.label}`} onClick={() => onChange(list.filter((_, j) => j !== i))}>
+          <Button permission="delete" type="button" variant="ghost" size="icon" aria-label={`Delete ${r.label}`} onClick={() => onChange(list.filter((_, j) => j !== i))}>
             <Trash2 className="size-4" />
           </Button>
         </div>
       ))}
       {list.length === 0 ? <p className="text-sm text-muted-foreground">No rules — nothing is enforced here.</p> : null}
       {missing.length ? (
-        <Button type="button" variant="outline" onClick={() => onChange([...list, ...missing.map((m) => ({ ...m }))])}>
+        <Button permission="create" type="button" variant="outline" onClick={() => onChange([...list, ...missing.map((m) => ({ ...m }))])}>
           <RotateCcw className="size-4" /> Restore {missing.length} default{missing.length === 1 ? "" : "s"}
         </Button>
       ) : null}

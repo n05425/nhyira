@@ -295,7 +295,7 @@ export function StaffManagement() {
             so a new staff member gets a portal login, a payroll salary and an auto-generated
             employee ID in one step.
           </p>
-          <Button onClick={() => setDialogOpen(true)}>
+          <Button permission="create" onClick={() => setDialogOpen(true)}>
             <UserPlus className="mr-2 size-4" /> Onboard staff member
           </Button>
         </TabsContent>
@@ -386,7 +386,7 @@ export function StaffManagement() {
               <Textarea id="pf-comments" name="comments" rows={3} />
             </div>
             <div className="sm:col-span-2">
-              <Button type="submit">Submit review</Button>
+              <Button permission="create" type="submit">Submit review</Button>
             </div>
           </form>
 
@@ -410,7 +410,7 @@ export function StaffManagement() {
                   </TableCell>
                   <TableCell className="max-w-xs truncate">{p.comments || "—"}</TableCell>
                   <TableCell className="text-right">
-                    <Button
+                    <Button permission="delete"
                       variant="ghost"
                       size="icon"
                       onClick={async () => {
@@ -458,7 +458,7 @@ export function StaffManagement() {
               </Select>
             </div>
             <div className="sm:col-span-2">
-              <Button type="submit">Create schedule</Button>
+              <Button permission="create" type="submit">Create schedule</Button>
             </div>
           </form>
 
@@ -482,7 +482,7 @@ export function StaffManagement() {
                   </TableCell>
                   <TableCell className="capitalize">{s.schedule_type}</TableCell>
                   <TableCell className="text-right">
-                    <Button
+                    <Button permission="delete"
                       variant="ghost"
                       size="icon"
                       onClick={async () => {
@@ -548,7 +548,7 @@ export function StaffManagement() {
               </Select>
             </div>
             <div className="sm:col-span-2">
-              <Button type="submit">Create offer letter</Button>
+              <Button permission="create" type="submit">Create offer letter</Button>
             </div>
           </form>
 
@@ -582,7 +582,7 @@ export function StaffManagement() {
                   </TableCell>
                   <TableCell className="text-right">
                     <Button variant="ghost" size="icon" title="View offer letter" aria-label={`Offer letter for ${o.candidate_name}`} onClick={() => setLetterTarget({ id: o.id, kind: "offer" })}><FileText className="size-4" /></Button>
-                    <Button
+                    <Button permission="update"
                       variant="ghost"
                       size="icon"
                       title="Approve"
@@ -593,7 +593,7 @@ export function StaffManagement() {
                     >
                       <Check className="size-4" />
                     </Button>
-                    <Button
+                    <Button permission="update"
                       variant="ghost"
                       size="icon"
                       title="Reject"
@@ -604,7 +604,7 @@ export function StaffManagement() {
                     >
                       <X className="size-4" />
                     </Button>
-                    <Button
+                    <Button permission="delete"
                       variant="ghost"
                       size="icon"
                       title="Delete"

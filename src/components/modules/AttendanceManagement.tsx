@@ -272,7 +272,7 @@ export function AttendanceManagement() {
                   Mark all {s.toLowerCase()}
                 </Button>
               ))}
-              <Button size="sm" variant="outline" className="ml-auto" onClick={exportCsv}>
+              <Button permission="export" size="sm" variant="outline" className="ml-auto" onClick={exportCsv}>
                 <Download className="size-4" aria-hidden /> Export CSV
               </Button>
             </div>
@@ -323,7 +323,7 @@ export function AttendanceManagement() {
               </table>
             </div>
 
-            <Button onClick={submit} disabled={busy}>
+            <Button permission={alreadyRecorded > 0 ? "update" : "create"} onClick={submit} disabled={busy}>
               {busy ? (
                 <Loader2 className="size-4 animate-spin" aria-hidden />
               ) : (

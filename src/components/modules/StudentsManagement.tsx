@@ -299,10 +299,10 @@ export function StudentsManagement() {
             </Button>
             {data?.userScope?.isAdmin && (
               <>
-                <Button size="sm" variant="secondary" onClick={() => setClassDialogOpen(true)}>
+                <Button permission="update" size="sm" variant="secondary" onClick={() => setClassDialogOpen(true)}>
                   Change Class
                 </Button>
-                <Button size="sm" onClick={() => setEditDialogOpen(true)}>
+                <Button permission="update" size="sm" onClick={() => setEditDialogOpen(true)}>
                   <Edit className="mr-2 size-4" /> Edit Profile
                 </Button>
               </>
@@ -428,7 +428,7 @@ export function StudentsManagement() {
                 <Button variant="outline" type="button" onClick={() => setEditDialogOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={submitting}>
+                <Button permission="update" type="submit" disabled={submitting}>
                   {submitting ? <Loader2 className="mr-2 size-4 animate-spin" /> : null} Save Changes
                 </Button>
               </DialogFooter>
@@ -458,7 +458,7 @@ export function StudentsManagement() {
                 <Button variant="outline" type="button" onClick={() => setClassDialogOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={submitting}>
+                <Button permission="update" type="submit" disabled={submitting}>
                   {submitting ? <Loader2 className="mr-2 size-4 animate-spin" /> : null} Update Class
                 </Button>
               </DialogFooter>
@@ -515,7 +515,7 @@ export function StudentsManagement() {
                 <Button variant="outline" type="button" onClick={() => setExeatDialogOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={submitting}>
+                <Button permission="create" type="submit" disabled={submitting}>
                   {submitting ? <Loader2 className="mr-2 size-4 animate-spin" /> : null} Submit Exeat
                 </Button>
               </DialogFooter>
@@ -760,10 +760,10 @@ function StudentDetailView({
 
         {/* Action Buttons */}
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={onOpenExeatDialog}>
+          <Button permission="create" variant="outline" size="sm" onClick={onOpenExeatDialog}>
             <DoorOpen className="mr-2 size-4" /> Issue / Log Exeat
           </Button>
-          <Button size="sm" onClick={onOpenEditDialog}>
+          <Button permission="update" size="sm" onClick={onOpenEditDialog}>
             <Edit className="mr-2 size-4" /> Edit Record
           </Button>
         </div>
@@ -967,7 +967,7 @@ function StudentDetailView({
           <section className="surface p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-semibold">Exeat Permission Logs</h3>
-              <Button size="sm" onClick={onOpenExeatDialog}>
+              <Button permission="create" size="sm" onClick={onOpenExeatDialog}>
                 <Plus className="mr-2 size-4" /> New Exeat
               </Button>
             </div>

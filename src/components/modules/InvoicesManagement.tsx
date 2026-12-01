@@ -353,7 +353,7 @@ export function InvoicesManagement() {
               </SelectContent>
             </Select>
 
-            <Button
+            <Button permission="create"
               onClick={() => setIsIssueOpen(true)}
               className="h-9 gap-1.5"
             >
@@ -451,7 +451,7 @@ export function InvoicesManagement() {
                           </Button>
 
                           {inv.status !== "paid" && inv.status !== "void" && (
-                            <Button
+                            <Button permission="create"
                               variant="outline"
                               size="sm"
                               className="h-8 px-2 text-xs gap-1 border-emerald-600 text-emerald-700 hover:bg-emerald-50"
@@ -462,7 +462,7 @@ export function InvoicesManagement() {
                           )}
 
                           {inv.amountPaid === 0 && inv.status !== "void" && (
-                            <Button
+                            <Button permission="update"
                               variant="ghost"
                               size="sm"
                               className="h-8 px-2 text-xs text-destructive hover:bg-destructive/10"
@@ -691,7 +691,7 @@ export function InvoicesManagement() {
             </div>
 
             <DialogFooter className="gap-2">
-              <Button
+              <Button permission="export"
                 variant="outline"
                 onClick={(event) => {
                   const element = event.currentTarget.closest<HTMLElement>('[role="dialog"]');
@@ -784,7 +784,7 @@ export function InvoicesManagement() {
               <Button variant="outline" onClick={() => setSelectedInvoiceForPay(null)}>
                 Cancel
               </Button>
-              <Button
+              <Button permission="create"
                 disabled={payAmount <= 0 || recordPayMut.isPending}
                 onClick={() =>
                   recordPayMut.mutate({
@@ -948,7 +948,7 @@ export function InvoicesManagement() {
             <Button variant="outline" onClick={() => setIsIssueOpen(false)}>
               Cancel
             </Button>
-            <Button
+            <Button permission="create"
               disabled={!issueAdmissionId || !issueTerm || lineItemTotal <= 0 || issueInvMut.isPending}
               onClick={() =>
                 issueInvMut.mutate({
@@ -994,7 +994,7 @@ export function InvoicesManagement() {
               <Button variant="outline" onClick={() => setSelectedInvoiceForVoid(null)}>
                 Cancel
               </Button>
-              <Button
+              <Button permission="update"
                 variant="destructive"
                 disabled={voidReason.trim().length < 3 || voidInvMut.isPending}
                 onClick={() =>
@@ -1054,7 +1054,7 @@ export function InvoicesManagement() {
             </div>
 
             <DialogFooter>
-              <Button
+              <Button permission="export"
                 variant="outline"
                 onClick={(event) => {
                   const element = event.currentTarget.closest<HTMLElement>('[role="dialog"]');

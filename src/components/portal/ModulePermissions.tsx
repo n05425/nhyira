@@ -17,5 +17,5 @@ export function ModulePermissions({ moduleId, projection, children }: {
 /** React context follows dialogs/portals, without another query for every control. */
 export function useControlPermission(permission: ControlPermission | undefined) {
   const context = useContext(ModulePermissionContext);
-  return context ? moduleControlAllowed(context.projection, context.moduleId, permission) : true;
+  return !context || permission === undefined ? true : moduleControlAllowed(context.projection, context.moduleId, permission);
 }

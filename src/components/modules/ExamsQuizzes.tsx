@@ -150,7 +150,7 @@ export function ExamsQuizzes() {
           </p>
         </div>
         {isStaffOrAdmin && (
-          <Button
+          <Button permission="create"
             onClick={() => {
               setSelectedExamId(null);
               setActiveExam(null);
@@ -266,13 +266,13 @@ export function ExamsQuizzes() {
                   <div className="p-4 pt-0 flex items-center justify-between border-t mt-3 pt-3 border-border">
                     {isStaffOrAdmin ? (
                       <div className="flex items-center gap-1">
-                        <Button size="sm" variant="ghost" onClick={() => handleEditExam(exam.id)}>
+                        <Button permission="update" size="sm" variant="ghost" onClick={() => handleEditExam(exam.id)}>
                           <Edit className="size-3.5" />
                         </Button>
-                        <Button size="sm" variant="ghost" onClick={() => handleOpenGrading(exam.id)}>
+                        <Button permission="update" size="sm" variant="ghost" onClick={() => handleOpenGrading(exam.id)}>
                           <Layers className="size-3.5" />
                         </Button>
-                        <Button
+                        <Button permission="delete"
                           size="sm"
                           variant="ghost"
                           className="text-destructive"
@@ -283,7 +283,7 @@ export function ExamsQuizzes() {
                       </div>
                     ) : (
                       exam.status === "published" && (
-                        <Button size="sm" className="w-full gap-1" onClick={() => handleStartExam(exam.id)}>
+                        <Button permission="create" size="sm" className="w-full gap-1" onClick={() => handleStartExam(exam.id)}>
                           <Play className="size-3.5" /> Take {exam.exam_type}
                         </Button>
                       )
@@ -866,7 +866,7 @@ function LiveExamSession({ exam, onSubmitted }: { exam: any; onSubmitted: () => 
       </div>
 
       <div className="flex justify-end border-t pt-4 border-border">
-        <Button onClick={() => setShowConfirmModal(true)} disabled={submitting} className="gap-2">
+        <Button permission="update" onClick={() => setShowConfirmModal(true)} disabled={submitting} className="gap-2">
           <Send className="size-4" /> Submit Examination
         </Button>
       </div>
@@ -884,7 +884,7 @@ function LiveExamSession({ exam, onSubmitted }: { exam: any; onSubmitted: () => 
             <Button variant="outline" onClick={() => setShowConfirmModal(false)}>
               Continue Working
             </Button>
-            <Button onClick={handleSubmit} disabled={submitting}>
+            <Button permission="update" onClick={handleSubmit} disabled={submitting}>
               {submitting ? "Submitting..." : "Confirm & Submit"}
             </Button>
           </DialogFooter>
@@ -1006,7 +1006,7 @@ function GradingHub({ examId, onDone }: { examId: string; onDone: () => void }) 
                 <Button size="sm" variant="outline" onClick={() => openGradingModal(sub)}>
                   <Edit className="size-3.5 mr-1" /> Grade Answers
                 </Button>
-                <Button size="sm" variant="secondary" onClick={() => handleSync(sub.id)}>
+                <Button permission={{ operation: "exams:syncExamToAssessment" }} size="sm" variant="secondary" onClick={() => handleSync(sub.id)}>
                   Sync to Assessment
                 </Button>
               </div>
@@ -1121,7 +1121,7 @@ function GradingHub({ examId, onDone }: { examId: string; onDone: () => void }) 
               <Button variant="outline" onClick={() => setGradingSubmission(null)}>
                 Cancel
               </Button>
-              <Button onClick={handleSaveGrade} disabled={savingGrade}>
+              <Button permission="update" onClick={handleSaveGrade} disabled={savingGrade}>
                 {savingGrade ? "Saving..." : "Finalize & Save Grades"}
               </Button>
             </DialogFooter>

@@ -607,7 +607,7 @@ export function UserFormDialog({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={busy}>
+            <Button permission={editing ? "update" : "create"} type="submit" disabled={busy}>
               {editing ? "Update user" : "Add user"}
             </Button>
           </DialogFooter>

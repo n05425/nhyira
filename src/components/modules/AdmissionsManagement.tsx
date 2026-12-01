@@ -233,10 +233,10 @@ export function AdmissionsManagement() {
               ))}
             </SelectContent>
           </Select>
-          <Button variant="outline" onClick={exportCsv}>
+          <Button permission="export" variant="outline" onClick={exportCsv}>
             <Download className="size-4" aria-hidden /> Export CSV
           </Button>
-          <Button
+          <Button permission="create"
             onClick={() => {
               setEditing(null);
               setOpen(true);
@@ -274,7 +274,7 @@ export function AdmissionsManagement() {
                         <Eye className="size-3.5" aria-hidden />
                         <span className="ml-1">View</span>
                       </Button>
-                      <Button
+                      <Button permission="update"
                         size="sm"
                         variant="outline"
                         onClick={() => {
@@ -284,7 +284,7 @@ export function AdmissionsManagement() {
                       >
                         <Pencil className="size-3.5" aria-hidden />
                       </Button>
-                      <Button
+                      <Button permission="delete"
                         size="sm"
                         variant="destructive"
                         onClick={async () => {
@@ -465,7 +465,7 @@ function ViewAdmissionDialog({
           <Button variant="outline" onClick={onClose}>
             Close
           </Button>
-          {row && <Button onClick={() => onEdit(row)}>Edit</Button>}
+          {row && <Button permission="update" onClick={() => onEdit(row)}>Edit</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -597,7 +597,7 @@ function AdmissionDialog({
                 Back
               </Button>
             )}
-            <Button type="submit" disabled={busy}>
+            <Button permission={editing ? "update" : "create"} type="submit" disabled={busy}>
               {last ? (editing ? "Save changes" : "Admit student") : "Next"}
             </Button>
           </DialogFooter>
@@ -676,7 +676,7 @@ function ClassTeachers({
           <Input id="ct-phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
         </div>
         <div className="flex items-end">
-          <Button type="submit" className="w-full">
+          <Button permission="create" type="submit" className="w-full">
             Save
           </Button>
         </div>

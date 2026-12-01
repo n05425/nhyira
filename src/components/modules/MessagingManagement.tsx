@@ -506,7 +506,7 @@ export function MessagingManagement() {
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
               {isStaffOrAdmin && (
-                <Button
+                <Button permission="create"
                   variant="outline"
                   className="h-auto flex-col items-start p-4 text-left space-y-1"
                   onClick={() => handleOpenAnnModal()}
@@ -519,7 +519,7 @@ export function MessagingManagement() {
                   </span>
                 </Button>
               )}
-              <Button
+              <Button permission="create"
                 variant="outline"
                 className="h-auto flex-col items-start p-4 text-left space-y-1"
                 onClick={() => {
@@ -560,7 +560,7 @@ export function MessagingManagement() {
               </p>
             </div>
             {isStaffOrAdmin && (
-              <Button onClick={() => handleOpenAnnModal()} className="gap-2">
+              <Button permission="create" onClick={() => handleOpenAnnModal()} className="gap-2">
                 <Plus className="size-4" /> Create Announcement
               </Button>
             )}
@@ -667,7 +667,7 @@ export function MessagingManagement() {
 
                       <div className="flex items-center gap-1">
                         {!ann.user_has_read && (
-                          <Button
+                          <Button permission="update"
                             variant="outline"
                             size="sm"
                             className="h-7 text-xs gap-1"
@@ -678,7 +678,7 @@ export function MessagingManagement() {
                         )}
                         {isStaffOrAdmin && (
                           <>
-                            <Button
+                            <Button permission="update"
                               variant="ghost"
                               size="icon"
                               className="size-7"
@@ -686,7 +686,7 @@ export function MessagingManagement() {
                             >
                               <Edit2 className="size-3.5" />
                             </Button>
-                            <Button
+                            <Button permission="delete"
                               variant="ghost"
                               size="icon"
                               className="size-7"
@@ -731,7 +731,7 @@ export function MessagingManagement() {
                   <MessagesSquare className="size-4" /> Conversations
                 </h4>
                 {policies.directMessagesEnabled && (
-                  <Button
+                  <Button permission="create"
                     size="sm"
                     variant="ghost"
                     className="h-8 gap-1 text-xs"
@@ -860,7 +860,7 @@ export function MessagingManagement() {
                         onChange={(e) => setMessageInput(e.target.value)}
                         className="bg-background"
                       />
-                      <Button
+                      <Button permission="create"
                         type="submit"
                         disabled={
                           !policies.directMessagesEnabled || !messageInput.trim() || sendingMsg
@@ -1156,7 +1156,7 @@ export function MessagingManagement() {
               <Button type="button" variant="outline" onClick={() => setAnnModalOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit">Save Announcement</Button>
+              <Button permission={editingAnn ? "update" : "create"} type="submit">Save Announcement</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -1201,7 +1201,7 @@ export function MessagingManagement() {
               <Button type="button" variant="outline" onClick={() => setConvModalOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit">Start Conversation</Button>
+              <Button permission="create" type="submit">Start Conversation</Button>
             </DialogFooter>
           </form>
         </DialogContent>

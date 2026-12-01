@@ -345,7 +345,7 @@ export function FinancialManagement() {
                           </Select>
                         </td>
                         <td className="px-3 py-2 text-right">
-                          <Button
+                          <Button permission="delete"
                             variant="ghost"
                             size="icon"
                             aria-label="Delete fee record"
@@ -401,7 +401,7 @@ export function FinancialManagement() {
             >
               Pull from staff records
             </Button>
-            <Button
+            <Button permission="update"
               disabled={busy}
               onClick={() =>
                 void run(async () => {
@@ -604,7 +604,7 @@ function MonthlyTrend({
 
 function ExportButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <Button variant="outline" onClick={onClick}>
+    <Button permission="export" variant="outline" onClick={onClick}>
       <Download className="size-4" aria-hidden /> {label}
     </Button>
   );
@@ -650,7 +650,7 @@ function RecordTable({
                   </td>
                 ))}
                 <td className="px-3 py-2 text-right">
-                  <Button
+                  <Button permission="delete"
                     variant="ghost"
                     size="icon"
                     aria-label="Delete record"
@@ -696,7 +696,7 @@ function EntryDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button>
+        <Button permission="create">
           <Plus className="size-4" aria-hidden /> {trigger}
         </Button>
       </DialogTrigger>
@@ -740,7 +740,7 @@ function EntryDialog({
           </Field>
         </div>
         <DialogFooter>
-          <Button
+          <Button permission="create"
             disabled={busy}
             onClick={async () => {
               const ok = await onSubmit({
@@ -817,7 +817,7 @@ function FeeDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button>
+        <Button permission="create">
           <Plus className="size-4" aria-hidden /> Add fee
         </Button>
       </DialogTrigger>
@@ -905,7 +905,7 @@ function FeeDialog({
           </Field>
         </div>
         <DialogFooter>
-          <Button
+          <Button permission="create"
             disabled={busy || !admissionId || !term}
             onClick={async () => {
               const ok = await onSubmit({
@@ -980,7 +980,7 @@ function PayrollDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button>
+        <Button permission="create">
           <Plus className="size-4" aria-hidden /> Add payroll entry
         </Button>
       </DialogTrigger>
@@ -1046,7 +1046,7 @@ function PayrollDialog({
           </div>
         </div>
         <DialogFooter>
-          <Button
+          <Button permission="create"
             disabled={busy || employeeName.trim().length < 2}
             onClick={async () => {
               const ok = await onSubmit({

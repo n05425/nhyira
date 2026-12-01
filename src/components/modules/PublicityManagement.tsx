@@ -374,7 +374,7 @@ function NoticesSection({ notices, onRefresh, saveNotice, delNotice }: any) {
           <h3 className="text-lg font-semibold">Public Notice Board</h3>
           <p className="text-sm text-muted-foreground">General announcements, urgent reminders, and deadline alerts.</p>
         </div>
-        <Button onClick={() => handleOpen()} className="gap-2">
+        <Button permission="create" onClick={() => handleOpen()} className="gap-2">
           <Plus className="size-4" /> Add Public Notice
         </Button>
       </div>
@@ -411,10 +411,10 @@ function NoticesSection({ notices, onRefresh, saveNotice, delNotice }: any) {
                     {active ? "Active" : "Expired/Scheduled"}
                   </span>
                   <div className="flex items-center gap-1">
-                    <Button variant="ghost" size="icon" onClick={() => handleOpen(n)}>
+                    <Button permission="update" variant="ghost" size="icon" onClick={() => handleOpen(n)}>
                       <Edit2 className="size-4" />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => handleDelete(n.id)}>
+                    <Button permission="delete" variant="ghost" size="icon" onClick={() => handleDelete(n.id)}>
                       <Trash2 className="size-4 text-destructive" />
                     </Button>
                   </div>
@@ -521,7 +521,7 @@ function NoticesSection({ notices, onRefresh, saveNotice, delNotice }: any) {
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-              <Button type="submit">Save Notice</Button>
+              <Button permission={editing ? "update" : "create"} type="submit">Save Notice</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -622,7 +622,7 @@ function CircularsSection({ circulars, onRefresh, saveCircular, delCircular }: a
           <h3 className="text-lg font-semibold">Official Circulars & Notices</h3>
           <p className="text-sm text-muted-foreground">Official documents with reference numbers, issuing departments, and downloads.</p>
         </div>
-        <Button onClick={() => handleOpen()} className="gap-2">
+        <Button permission="create" onClick={() => handleOpen()} className="gap-2">
           <Plus className="size-4" /> Issue Circular
         </Button>
       </div>
@@ -655,10 +655,10 @@ function CircularsSection({ circulars, onRefresh, saveCircular, delCircular }: a
                   <span className="text-xs text-muted-foreground">No Document</span>
                 )}
                 <div className="flex items-center gap-1">
-                  <Button variant="ghost" size="icon" onClick={() => handleOpen(c)}>
+                  <Button permission="update" variant="ghost" size="icon" onClick={() => handleOpen(c)}>
                     <Edit2 className="size-4" />
                   </Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(c.id)}>
+                  <Button permission="delete" variant="ghost" size="icon" onClick={() => handleDelete(c.id)}>
                     <Trash2 className="size-4 text-destructive" />
                   </Button>
                 </div>
@@ -755,7 +755,7 @@ function CircularsSection({ circulars, onRefresh, saveCircular, delCircular }: a
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-              <Button type="submit">Save Circular</Button>
+              <Button permission={editing ? "update" : "create"} type="submit">Save Circular</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -936,7 +936,7 @@ function BannersSection({ banners, onRefresh, saveBanner, delBanner }: any) {
           <h3 className="text-lg font-semibold">Configurable Banners & Photo Slideshows</h3>
           <p className="text-sm text-muted-foreground">Upload multiple photos per slideshow with independent captions, messages, overlays, buttons, and scheduling.</p>
         </div>
-        <Button onClick={() => handleOpenBanner()} className="gap-2">
+        <Button permission="create" onClick={() => handleOpenBanner()} className="gap-2">
           <Plus className="size-4" /> Add Slideshow Banner
         </Button>
       </div>
@@ -961,10 +961,10 @@ function BannersSection({ banners, onRefresh, saveBanner, delBanner }: any) {
               <div className="flex items-center justify-between pt-2 border-t">
                 <span className="text-xs font-semibold">{b.slides?.length || 0} Slides</span>
                 <div className="flex items-center gap-1">
-                  <Button variant="ghost" size="icon" onClick={() => handleOpenBanner(b)}>
+                  <Button permission="update" variant="ghost" size="icon" onClick={() => handleOpenBanner(b)}>
                     <Edit2 className="size-4" />
                   </Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleDeleteBanner(b.id)}>
+                  <Button permission="delete" variant="ghost" size="icon" onClick={() => handleDeleteBanner(b.id)}>
                     <Trash2 className="size-4 text-destructive" />
                   </Button>
                 </div>
@@ -1085,7 +1085,7 @@ function BannersSection({ banners, onRefresh, saveBanner, delBanner }: any) {
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-              <Button type="submit">Save Banner Slideshow</Button>
+              <Button permission={editing ? "update" : "create"} type="submit">Save Banner Slideshow</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -1326,7 +1326,7 @@ function ArticlesSection({ articles, onRefresh, saveArticle, delArticle }: any) 
           <h3 className="text-lg font-semibold">Articles, News & Public Publications</h3>
           <p className="text-sm text-muted-foreground">Formatted stories, author credentials, SEO metadata, and downloadable media.</p>
         </div>
-        <Button onClick={() => handleOpen()} className="gap-2">
+        <Button permission="create" onClick={() => handleOpen()} className="gap-2">
           <Plus className="size-4" /> Add Article
         </Button>
       </div>
@@ -1354,10 +1354,10 @@ function ArticlesSection({ articles, onRefresh, saveArticle, delArticle }: any) 
               <div className="flex items-center justify-between pt-2 border-t">
                 <span className="text-xs text-muted-foreground">{a.view_count || 0} Views</span>
                 <div className="flex items-center gap-1">
-                  <Button variant="ghost" size="icon" onClick={() => handleOpen(a)}>
+                  <Button permission="update" variant="ghost" size="icon" onClick={() => handleOpen(a)}>
                     <Edit2 className="size-4" />
                   </Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(a.id)}>
+                  <Button permission="delete" variant="ghost" size="icon" onClick={() => handleDelete(a.id)}>
                     <Trash2 className="size-4 text-destructive" />
                   </Button>
                 </div>
@@ -1456,7 +1456,7 @@ function ArticlesSection({ articles, onRefresh, saveArticle, delArticle }: any) 
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-              <Button type="submit">Save Article</Button>
+              <Button permission={editing ? "update" : "create"} type="submit">Save Article</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -1542,7 +1542,7 @@ function GallerySection({ gallery, onRefresh, saveGallery, delGallery }: any) {
           <h3 className="text-lg font-semibold">Media Gallery</h3>
           <p className="text-sm text-muted-foreground">Photos, videos, and event showcase media.</p>
         </div>
-        <Button onClick={() => handleOpen()} className="gap-2">
+        <Button permission="create" onClick={() => handleOpen()} className="gap-2">
           <Plus className="size-4" /> Add Media Item
         </Button>
       </div>
@@ -1560,10 +1560,10 @@ function GallerySection({ gallery, onRefresh, saveGallery, delGallery }: any) {
               <CardDescription className="text-xs line-clamp-1">{g.caption}</CardDescription>
             </CardHeader>
             <CardContent className="p-3 pt-0 flex justify-end gap-1 border-t">
-              <Button variant="ghost" size="icon" className="size-7" onClick={() => handleOpen(g)}>
+              <Button permission="update" variant="ghost" size="icon" className="size-7" onClick={() => handleOpen(g)}>
                 <Edit2 className="size-3.5" />
               </Button>
-              <Button variant="ghost" size="icon" className="size-7" onClick={() => handleDelete(g.id)}>
+              <Button permission="delete" variant="ghost" size="icon" className="size-7" onClick={() => handleDelete(g.id)}>
                 <Trash2 className="size-3.5 text-destructive" />
               </Button>
             </CardContent>
@@ -1636,7 +1636,7 @@ function GallerySection({ gallery, onRefresh, saveGallery, delGallery }: any) {
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-              <Button type="submit">Save Media</Button>
+              <Button permission={editing ? "update" : "create"} type="submit">Save Media</Button>
             </DialogFooter>
           </form>
         </DialogContent>

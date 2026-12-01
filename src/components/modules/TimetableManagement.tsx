@@ -388,7 +388,7 @@ export function TimetableManagement() {
         </div>
 
         {isAdminOrStaff && (
-          <Button onClick={() => openCreateModal()} className="gap-2">
+          <Button permission="create" onClick={() => openCreateModal()} className="gap-2">
             <Plus className="size-4" aria-hidden /> Add Schedule Slot
           </Button>
         )}
@@ -593,10 +593,10 @@ export function TimetableManagement() {
 
                       {isAdminOrStaff && (
                         <div className="flex items-center gap-1">
-                          <Button size="icon" variant="ghost" onClick={() => openEditModal(slot)}>
+                          <Button permission="update" size="icon" variant="ghost" onClick={() => openEditModal(slot)}>
                             <Edit2 className="size-3.5" />
                           </Button>
-                          <Button size="icon" variant="ghost" className="text-destructive" onClick={() => handleDelete(slot.id)}>
+                          <Button permission="delete" size="icon" variant="ghost" className="text-destructive" onClick={() => handleDelete(slot.id)}>
                             <Trash2 className="size-3.5" />
                           </Button>
                         </div>
@@ -921,7 +921,7 @@ export function TimetableManagement() {
             <Button variant="outline" onClick={() => setIsModalOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={handleSave} disabled={saving}>
+            <Button permission={editingSlot ? "update" : "create"} onClick={handleSave} disabled={saving}>
               {saving ? "Saving..." : "Save Timetable Slot"}
             </Button>
           </DialogFooter>

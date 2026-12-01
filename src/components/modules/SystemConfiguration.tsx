@@ -532,7 +532,7 @@ function SchoolsSection({
           </div>
         </Field>
         <div className="flex gap-2 sm:col-span-3">
-          <Button type="submit" disabled={busy}>
+          <Button permission={editingId ? "update" : "create"} type="submit" disabled={busy}>
             {editingId ? (
               <>
                 <Save className="size-4" aria-hidden /> Save changes
@@ -573,7 +573,7 @@ function SchoolsSection({
                 </p>
               </div>
               <div className="flex shrink-0 gap-1">
-                <Button
+                <Button permission="update"
                   size="icon"
                   variant="ghost"
                   aria-label={`Edit ${s.name}`}
@@ -582,7 +582,7 @@ function SchoolsSection({
                 >
                   <Pencil className="size-4" aria-hidden />
                 </Button>
-                <Button
+                <Button permission="delete"
                   size="icon"
                   variant="ghost"
                   aria-label={`Remove ${s.name}`}
@@ -702,7 +702,7 @@ function ClassesSection({
           />
         </Field>
         <div className="flex items-end gap-2">
-          <Button type="submit" disabled={busy}>
+          <Button permission={editingId ? "update" : "create"} type="submit" disabled={busy}>
             {editingId ? (
               <>
                 <Save className="size-4" aria-hidden /> Save
@@ -740,7 +740,7 @@ function ClassesSection({
                     >
                       <span className="text-sm font-medium">{c.name}</span>
                       <span className="flex gap-1">
-                        <Button
+                        <Button permission="update"
                           size="icon"
                           variant="ghost"
                           aria-label={`Edit ${c.name}`}
@@ -757,7 +757,7 @@ function ClassesSection({
                         >
                           <Pencil className="size-4" aria-hidden />
                         </Button>
-                        <Button
+                        <Button permission="delete"
                           size="icon"
                           variant="ghost"
                           aria-label={`Remove ${c.name}`}
@@ -847,7 +847,7 @@ function LevelsSection({
           />
         </Field>
         <div className="flex items-end">
-          <Button type="submit" disabled={busy}>
+          <Button permission="create" type="submit" disabled={busy}>
             <Plus className="size-4" aria-hidden /> Add level
           </Button>
         </div>
@@ -913,7 +913,7 @@ function TypesSection({
           />
         </Field>
         <div>
-          <Button type="submit" disabled={busy}>
+          <Button permission="create" type="submit" disabled={busy}>
             <Plus className="size-4" aria-hidden /> Add type
           </Button>
         </div>
@@ -1017,7 +1017,7 @@ function SubjectsSection({
           <Label htmlFor="subject-elective">Elective</Label>
         </div>
         <div className="flex items-end">
-          <Button type="submit" disabled={busy}>
+          <Button permission="create" type="submit" disabled={busy}>
             <Plus className="size-4" aria-hidden /> Add subject
           </Button>
         </div>
@@ -1040,7 +1040,7 @@ function SubjectsSection({
                 </Badge>
               ) : null}
             </div>
-            <Button
+            <Button permission="delete"
               size="icon"
               variant="ghost"
               aria-label={`Remove ${s.name}`}
@@ -1128,7 +1128,7 @@ function PolicySection({
         </div>
       </div>
 
-      <Button type="submit" disabled={busy}>
+      <Button permission="update" type="submit" disabled={busy}>
         <Save className="size-4" aria-hidden /> Save configuration
       </Button>
     </form>
@@ -1311,7 +1311,7 @@ function BrandingSection({
         </div>
       </div>
 
-      <Button type="submit" disabled={busy}>
+      <Button permission="update" type="submit" disabled={busy}>
         <Save className="size-4" aria-hidden /> Save branding
       </Button>
     </form>
