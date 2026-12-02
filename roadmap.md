@@ -19,6 +19,7 @@
 
 # Roadmap — Unified school governance
 
+- [ ] Complete the renewed December governance audit and apply shared, backward-compatible policy fixes from the uploaded requirements.
 - [ ] Audit module dependencies, central settings, authorization and live database policies; record baseline.
 - [ ] Centralize configuration and authorization gaps with dependency-aware changes.
 - [ ] Enforce tenant-safe configuration and connected record contracts through migrations where necessary.

@@ -1,4 +1,6 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { subscribeConfigurationChanges } from "@/lib/configuration-events";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { AccessLevel, Role } from "@/lib/access";
@@ -31,35 +33,57 @@ const SessionContext = createContext<SessionState>({
 });
 
 export function SessionProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
+  const account = useRef<string | null>(null);
+  const profileRequest = useRef(0);
   const fetchProfile = useServerFn(getMyPortalProfile);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<PortalProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
   const loadProfile = async (userId: string | undefined) => {
+    const request = ++profileRequest.current;
     if (!userId) {
       setProfile(null);
       return;
     }
     try {
       const data = await fetchProfile();
-      setProfile((data as PortalProfile | null) ?? null);
+      if (request === profileRequest.current) setProfile((data as PortalProfile | null) ?? null);
     } catch {
-      setProfile(null);
+      if (request === profileRequest.current) setProfile(null);
     }
   };
 
   useEffect(() => {
+    return subscribeConfigurationChanges(() => {
+      // A settings change may affect any dependent operational projection.
+      void queryClient.invalidateQueries();
+    });
+  }, [queryClient]);
+
+  useEffect(() => {
     let active = true;
+    const replaceAccount = (next: Session | null) => {
+      const id = next?.user.id ?? null;
+      if (account.current !== id) {
+        account.current = id;
+        ++profileRequest.current;
+        setProfile(null);
+        void queryClient.cancelQueries();
+        queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== "branding" });
+      }
+      setSession(next);
+    };
     const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
       if (!active) return;
-      setSession(next);
+      replaceAccount(next);
       void loadProfile(next?.user.id);
     });
 
     void supabase.auth.getSession().then(async ({ data }) => {
       if (!active) return;
-      setSession(data.session);
+      replaceAccount(data.session);
       await loadProfile(data.session?.user.id);
       setLoading(false);
     });
