@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { resolveProvisionedSchool } from "@/lib/school.server";
-import { OPS_FEATURE_KEY } from "@/lib/operations-rules";
+import { loadOperationsRules } from "@/lib/operations-rules.server";
 import { extractMessagingPolicies, validateMessageLength } from "./messaging";
 import {
   announcementSchema,
@@ -25,13 +25,12 @@ export const getMessagingConfigAndRules = createServerFn({ method: "GET" })
       .single();
     if (profileError || !profile) throw new Error("Unable to load caller profile.");
 
-    const [{ data: tenantSettings }, { data: schoolClasses }] = await Promise.all([
-      supabase.from("tenant_settings").select("features").maybeSingle(),
+    const [opsRules, { data: schoolClasses }] = await Promise.all([
+      loadOperationsRules(supabase),
       supabase.from("school_classes").select("id, name, code, level_code").order("name"),
     ]);
 
-    const opsRaw = (tenantSettings?.features as Record<string, unknown> | null)?.[OPS_FEATURE_KEY] ?? null;
-    const policies = extractMessagingPolicies(opsRaw);
+    const policies = extractMessagingPolicies(opsRules);
 
     return {
       policies,
@@ -301,13 +300,7 @@ export const startConversation = createServerFn({ method: "POST" })
     if (profileError || !profile) throw new Error("Unable to load caller profile.");
 
     // Enforce Operations Configuration rule for direct messages
-    const { data: tenantSettings } = await supabase
-      .from("tenant_settings")
-      .select("features")
-      .maybeSingle();
-
-    const opsRaw = (tenantSettings?.features as Record<string, unknown> | null)?.[OPS_FEATURE_KEY] ?? null;
-    const policies = extractMessagingPolicies(opsRaw);
+    const policies = extractMessagingPolicies(await loadOperationsRules(supabase));
 
     if (!policies.directMessagesEnabled) {
       throw new Error("Direct messaging is currently disabled by Operations Configuration policy.");
@@ -394,13 +387,7 @@ export const sendDirectMessage = createServerFn({ method: "POST" })
     if (profileError || !profile) throw new Error("Unable to load caller profile.");
 
     // Load tenant rules to check direct-messages toggle & max-length limit
-    const { data: tenantSettings } = await supabase
-      .from("tenant_settings")
-      .select("features")
-      .maybeSingle();
-
-    const opsRaw = (tenantSettings?.features as Record<string, unknown> | null)?.[OPS_FEATURE_KEY] ?? null;
-    const policies = extractMessagingPolicies(opsRaw);
+    const policies = extractMessagingPolicies(await loadOperationsRules(supabase));
 
     if (!policies.directMessagesEnabled) {
       throw new Error("Direct messaging is currently disabled by Operations Configuration policy.");

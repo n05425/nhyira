@@ -2,21 +2,18 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
-  CALENDAR_FEATURE_KEY,
   findPeriod,
   nextPeriod,
-  parseCalendar,
 } from "@/lib/academic-calendar";
+import { loadCalendar, loadRules } from "@/lib/academic-calendar.server";
 import { isAttended } from "@/lib/student-summary";
 import { buildBill, rankOf } from "@/lib/reports";
 import { assessmentTotals } from "@/lib/assessment";
 import {
-  RULES_FEATURE_KEY,
   assessmentWeights,
   flag,
   gradeFromBands,
   num,
-  parseRules,
 } from "@/lib/academic-rules";
 
 const STAFF_ROLES = ["super_admin", "school_manager", "staff"];
@@ -86,13 +83,7 @@ export const getTermlyReport = createServerFn({ method: "GET" })
     ]);
     if (assess.error) throw new Error(assess.error.message);
 
-    const { data: ts } = await supabase
-      .from("tenant_settings")
-      .select("features")
-      .order("created_at", { ascending: true })
-      .limit(1)
-      .maybeSingle();
-    const rules = parseRules((ts?.features as Record<string, unknown> | null)?.[RULES_FEATURE_KEY]);
+    const rules = await loadRules(supabase);
     const { classWeight: CLASS_WEIGHT, examWeight: EXAM_WEIGHT } = assessmentWeights(rules);
 
     // Per student, per subject: average % for class work and for exams, scaled to weights.
@@ -138,8 +129,7 @@ export const getTermlyReport = createServerFn({ method: "GET" })
       .filter((d): d is string => !!d)
       .sort();
     // Prefer the configured calendar's date range; fall back to the score dates.
-    const rawCal = (ts?.features as Record<string, unknown> | null)?.[CALENDAR_FEATURE_KEY];
-    const cal = rawCal ? parseCalendar(rawCal) : null;
+    const cal = await loadCalendar(supabase);
     const period = cal ? findPeriod(cal, data.term) : null;
     const next = cal ? nextPeriod(cal, data.term) : null;
     const termStart = period?.start ?? dates[0]?.slice(0, 10);

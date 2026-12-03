@@ -14,7 +14,7 @@ async function assertStaffOrAdmin(supabase: any, userId: string): Promise<void> 
   }
 }
 import { resolveProvisionedSchool } from "@/lib/school.server";
-import { OPS_FEATURE_KEY, parseOpsRules } from "@/lib/operations-rules";
+import { loadOperationsRules } from "@/lib/operations-rules.server";
 import {
   calculateDueDate,
   calculateLateFine,
@@ -39,13 +39,7 @@ import {
 import { calculatePaymentStatus } from "@/lib/fees-invoicing";
 
 export async function loadOpsRules(supabase: any) {
-  const { data } = await supabase
-    .from("tenant_settings")
-    .select("features")
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-  return parseOpsRules(data?.features?.[OPS_FEATURE_KEY]);
+  return loadOperationsRules(supabase);
 }
 
 /** Get overall dashboard & library module metrics. */

@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { RULES_FEATURE_KEY, parseRules } from "@/lib/academic-rules";
+import { loadRules } from "@/lib/academic-calendar.server";
 import { loadTeachingScope } from "@/lib/teaching.server";
 import {
   broadsheetQuerySchema,
@@ -36,7 +36,7 @@ export const getResultsPublicationStatus = createServerFn({ method: "GET" })
     return {
       term: data.term,
       className: data.className,
-      status: (pub?.status as "draft" | "published" | "withheld") ?? "published",
+      status: (pub?.status as "draft" | "published" | "withheld") ?? "draft",
       withheldStudentIds: (pub?.withheld_student_ids as string[]) ?? [],
       publishedAt: pub?.published_at ?? null,
       notes: pub?.notes ?? "",
@@ -121,19 +121,14 @@ export const getBroadsheetData = createServerFn({ method: "GET" })
         .eq("term", data.term)
         .eq("class_name", data.className)
         .maybeSingle(),
-      supabase
-        .from("tenant_settings")
-        .select("features")
-        .order("created_at", { ascending: true })
-        .limit(1)
-        .maybeSingle(),
+      loadRules(supabase),
     ]);
 
     if (studentsRes.error) throw new Error(studentsRes.error.message);
     if (subjectsRes.error) throw new Error(subjectsRes.error.message);
     if (scoresRes.error) throw new Error(scoresRes.error.message);
 
-    const rules = parseRules((settingsRes.data?.features as Record<string, unknown> | null)?.[RULES_FEATURE_KEY]);
+    const rules = settingsRes;
 
     // Extract subjects recorded in scores as well as subjects defined in subject master list
     const subjectsSet = new Set<string>();
@@ -247,7 +242,7 @@ export const getStudentTranscript = createServerFn({ method: "GET" })
       .eq("class_name", student.class_admitted)
       .maybeSingle();
 
-    const publicationStatus = (pub?.status as any) ?? "published";
+    const publicationStatus = (pub?.status as any) ?? "draft";
     const withheldStudentIds = (pub?.withheld_student_ids as string[]) ?? [];
 
     const isVisible = isResultVisibleToLearner(

@@ -18,4 +18,10 @@ No new schema changes have been applied in this request. Do not replace the exte
 
 ## Results
 
-Audit and verification in progress.
+- Fixed: library, publicity, messaging, results, termly reports and performance tracker no longer read the earliest/unscoped settings row; all use the school-bound shared readers.
+- Fixed: browser settings caches are now per account and cleared on sign-in change; saves notify dependent screens.
+- Fixed: results with no publication record default to unpublished for learners.
+- Fixed: performance risk-threshold saves target the caller's school and reject stale concurrent saves instead of silently succeeding.
+- Tests: 280/280 pass (`bunx vitest run`), typecheck clean. New: src/test/configuration-integration.test.ts.
+- Not verified: signed-in flows and live database policies (no session or database diagnostics available for this external backend). No migrations applied.
+- Outstanding (larger, need schema/transactions): atomic payments/billing runs with idempotency, persisted invoice lines/receipts, idempotent assessment sync from assignments/exams/regrades, period guards on moves of existing exams/lessons/timetable rows, inline-quiz cross-module permission, configured messaging audiences/channels and publicity retention on public reads.

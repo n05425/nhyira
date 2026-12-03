@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { parseRules, RULES_FEATURE_KEY } from "@/lib/academic-rules";
 import { loadTeachingScope } from "@/lib/teaching.server";
+import { readSchoolSettings } from "@/lib/school.server";
 import {
   addInterventionNoteSchema,
   createInterventionSchema,
@@ -70,11 +71,7 @@ export const getPerformanceTrackerOverview = createServerFn({ method: "GET" })
         supabase
           .from("interventions")
           .select("id, admission_id, status, strategy, review_date"),
-        supabase
-          .from("tenant_settings")
-          .select("features")
-          .limit(1)
-          .maybeSingle(),
+        readSchoolSettings(supabase).then((data) => ({ data })),
         supabase.from("school_classes").select("id, name, level_code"),
         supabase.from("subjects").select("name, level_code"),
       ]);
@@ -319,7 +316,7 @@ export const getLongitudinalProgressData = createServerFn({ method: "GET" })
     const [scoresRes, attendanceRes, settingsRes] = await Promise.all([
       supabase.from("student_assessments").select("admission_id, class_name, term, subject, assessment_type, score, out_of"),
       supabase.from("student_attendance").select("admission_id, attendance_date, status"),
-      supabase.from("tenant_settings").select("features").limit(1).maybeSingle(),
+      readSchoolSettings(supabase).then((data) => ({ data })),
     ]);
 
     const academicRules = parseRules(
@@ -386,7 +383,7 @@ export const getCrossAnalyticsData = createServerFn({ method: "GET" })
       supabase.from("student_assessments").select("admission_id, class_name, term, subject, assessment_type, score, out_of"),
       supabase.from("student_attendance").select("admission_id, attendance_date, status"),
       supabase.from("assignment_submissions").select("admission_id, is_late, final_score"),
-      supabase.from("tenant_settings").select("features").limit(1).maybeSingle(),
+      readSchoolSettings(supabase).then((data) => ({ data })),
     ]);
 
     const features = (settingsRes.data?.features as Record<string, unknown> | null) ?? {};
@@ -514,7 +511,7 @@ export const getAtRiskStudentsData = createServerFn({ method: "GET" })
       supabase.from("student_assessments").select("admission_id, class_name, term, subject, assessment_type, score, out_of"),
       supabase.from("student_attendance").select("admission_id, attendance_date, status"),
       supabase.from("interventions").select("id, admission_id, status, strategy, review_date, identified_need, target_outcome, baseline_performance, baseline_attendance"),
-      supabase.from("tenant_settings").select("features").limit(1).maybeSingle(),
+      readSchoolSettings(supabase).then((data) => ({ data })),
     ]);
 
     const features = (settingsRes.data?.features as Record<string, unknown> | null) ?? {};
@@ -637,7 +634,7 @@ export const getStudentAcademicProfile = createServerFn({ method: "GET" })
         .select("*")
         .eq("admission_id", data.admissionId)
         .order("created_at", { ascending: false }),
-      supabase.from("tenant_settings").select("features").limit(1).maybeSingle(),
+      readSchoolSettings(supabase).then((data) => ({ data })),
     ]);
 
     if (studentRes.error || !studentRes.data) {
@@ -805,30 +802,21 @@ export const updatePerformanceRiskRules = createServerFn({ method: "POST" })
       throw new Error("Only administrators can configure performance risk rules.");
     }
 
-    const { data: currentSettings } = await supabase
+    const currentSettings = await readSchoolSettings(supabase);
+    if (!currentSettings) throw new Error("School configuration is unavailable.");
+    const existingFeatures = (currentSettings.features as Record<string, unknown> | null) ?? {};
+    const stored = existingFeatures[PERFORMANCE_RISK_RULES_FEATURE_KEY] as { version?: number } | undefined;
+    const { data: saved, error } = await supabase
       .from("tenant_settings")
-      .select("id, features")
-      .limit(1)
-      .maybeSingle();
-
-    const existingFeatures = (currentSettings?.features as Record<string, unknown> | null) ?? {};
-
-    const updatedFeatures = {
-      ...existingFeatures,
-      [PERFORMANCE_RISK_RULES_FEATURE_KEY]: {
-        ...data,
-        version: (Number((existingFeatures[PERFORMANCE_RISK_RULES_FEATURE_KEY] as { version?: number } | undefined)?.version ?? 0)) + 1,
-      },
-    };
-
-    if (currentSettings) {
-      const { error } = await supabase
-        .from("tenant_settings")
-        .update({ features: updatedFeatures, updated_at: new Date().toISOString() })
-        .eq("id", currentSettings.id);
-
-      if (error) throw new Error(error.message);
-    }
+      .update({
+        features: { ...existingFeatures, [PERFORMANCE_RISK_RULES_FEATURE_KEY]: { ...data, version: Number(stored?.version ?? 0) + 1 } },
+        updated_at: new Date().toISOString(),
+      })
+      .eq("school_id", currentSettings.school_id)
+      .eq("updated_at", currentSettings.updated_at)
+      .select("school_id");
+    if (error) throw new Error(error.message);
+    if (!saved?.length) throw new Error("These settings were changed by someone else. Reload and try again.");
 
     return { success: true };
   });

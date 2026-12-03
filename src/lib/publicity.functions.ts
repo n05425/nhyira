@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { resolveProvisionedSchool } from "@/lib/school.server";
-import { OPS_FEATURE_KEY, parseOpsRules } from "@/lib/operations-rules";
+import { loadOperationsRules } from "@/lib/operations-rules.server";
 import {
   noticeSchema,
   circularSchema,
@@ -15,13 +15,7 @@ import { z } from "zod";
 import { calculatePublicityAnalytics } from "./publicity";
 
 export async function loadOpsRules(supabase: any) {
-  const { data } = await supabase
-    .from("tenant_settings")
-    .select("features")
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-  return parseOpsRules(data?.features?.[OPS_FEATURE_KEY]);
+  return loadOperationsRules(supabase);
 }
 
 // ----------------------------------------------------------------------
