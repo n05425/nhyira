@@ -67,8 +67,10 @@ export async function assertRoleOperations(
     !r.actions.length || r.actions.some((a) => !ACCESS_OPERATIONS.includes(a))))
     throw new Error("Forbidden: invalid permission requirement.");
   const access = await loadRoleAccess(supabase, userId);
-  // No override/assignment means the existing server guards remain exactly as before.
-  if (preserveLegacyGuards && !access.governance.roles.length && !access.governance.assignments.length) return;
+  // Module eligibility (protected role + access level) is always enforced, so a module hidden
+  // from the portal can never be reached directly. With no saved overrides, operationAllowed
+  // reduces to that eligibility check and module-level guards (scope, ownership) still apply.
+  void preserveLegacyGuards;
   for (const operation of requirements) {
     for (const action of operation.actions) {
       if (!operationAllowed(access.governance, userId, access.roles, access.level, operation.resource, action))

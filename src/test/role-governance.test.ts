@@ -7,6 +7,7 @@ import { defaultPeopleRules, peopleRulesSchema } from "@/lib/people-rules";
 import { assertSuperAdmin } from "@/lib/admin.server";
 import { assertRecordRoleOperation, assertRoleOperations, assertServerRoleOperation } from "@/lib/role-access.server";
 import { financePermissionResource, OPERATION_EXEMPTIONS, SERVER_OPERATIONS, serverOperation, serverRequirements, recordSaveRequirements, projectedOperationAllowed } from "@/lib/role-operations";
+import { modulesFor, type AccessLevel, type Role } from "@/lib/access";
 
 const userId = "00000000-0000-4000-8000-000000000001";
 const custom = { ...defaultManagedRole("staff"), id: "exam-reviewer", name: "Exam reviewer", grants: [{ resource: "assessment", action: "read" as const }] };
@@ -312,5 +313,35 @@ describe("central permission engine", () => {
     const client = permissionClient({ roles: [], assignments: [] });
     await expect(assertRoleOperations(client, userId, [{ resource: "assessment", actions: ["update"] }])).resolves.toBeUndefined();
     await expect(assertRoleOperations(client, userId, [{ resource: "user-management", actions: ["export"] }], false)).rejects.toThrow("export access");
+  });
+});
+describe("imported modules follow central role and access-level visibility", () => {
+  const IMPORTED = ["assignments", "exams-quizzes", "results", "lessons", "timetable", "library", "publicity", "fees-invoicing", "invoices", "messaging", "performance-tracker", "students"];
+  const expected: Record<string, string[]> = {
+    student: ["assignments", "exams-quizzes", "results", "lessons", "timetable", "library", "messaging", "performance-tracker"],
+    parent: ["assignments", "results", "lessons", "messaging", "performance-tracker"],
+    staff: ["assignments", "exams-quizzes", "results", "lessons", "timetable", "library", "messaging", "performance-tracker", "students"],
+    school_manager: IMPORTED,
+  };
+  const levels: Record<string, AccessLevel> = { student: "basic", parent: "basic", staff: "standard", school_manager: "administrator" };
+  for (const [role, mods] of Object.entries(expected)) {
+    it(`${role} sees exactly its imported modules`, () => {
+      const visible = modulesFor(role as Role, levels[role]!).map((m) => m.id).filter((id) => IMPORTED.includes(id));
+      expect(visible.sort()).toEqual([...mods].sort());
+      for (const id of IMPORTED)
+        expect(operationAllowed({ roles: [], assignments: [] }, userId, [role], levels[role]!, id, "read")).toBe(mods.includes(id));
+    });
+  }
+  it("a staff account lowered to basic access loses staff-only modules", () => {
+    expect(modulesFor("staff", "basic").some((m) => m.id === "students")).toBe(false);
+  });
+  it("server blocks direct calls to hidden modules even with no custom roles saved", async () => {
+    const none: RoleGovernance = { roles: [], assignments: [] };
+    await expect(assertServerRoleOperation(permissionClient(none, "parent", "basic"), userId,
+      { filename: "src/lib/invoices.functions.ts", name: "getInvoicesOverview" }, {})).rejects.toThrow("read access to invoices");
+    await expect(assertServerRoleOperation(permissionClient(none, "student", "basic"), userId,
+      { filename: "src/lib/students.functions.ts", name: "getStudentsOverview" }, {})).rejects.toThrow("read access to students");
+    await expect(assertServerRoleOperation(permissionClient(none, "student", "basic"), userId,
+      { filename: "src/lib/results.functions.ts", name: "getStudentTranscript" }, {})).resolves.toBeUndefined();
   });
 });
