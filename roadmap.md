@@ -1,3 +1,12 @@
+# Roadmap — Education-level-aware ERP upgrade
+
+- [x] Record the requirement to preserve all existing education-level support; inspect shared level scoping and teaching-level matching without changing application behavior.
+- [ ] Select and scope the first implementation phase — waiting for the open First phase answer.
+- [ ] Complete the selected phase's frontend, server, and schema audit, then implement backward-compatible changes and regression coverage.
+- [ ] Verify authenticated workflows and applicable migrations against the existing connection; record evidence and any unavailable access.
+
+Baseline: the configured education_levels catalog is authoritative; education-levels.ts shares class/subject and financial scope rules. The fallback picker currently lists KG, Primary, JHS and SHS; it must not be treated as the complete catalog or used to discard other configured levels. No application, database or connection changes were made while awaiting phase selection.
+
 # Roadmap — Central permission engine
 
 - [x] Apply one shared permission-aware button mechanism across all modules, including dialogs and imports/exports.
