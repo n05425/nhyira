@@ -8,42 +8,33 @@ import type { LevelRef } from "./teaching-levels";
 
 const key = (s: string) => s.trim().toLowerCase();
 
-/**
- * Static fallback level list for pickers when the school's configured
- * education_levels rows have not loaded yet. The database catalog remains
- * the source of truth; these only keep imported module UIs usable offline.
- */
-export const ALL_LEVELS = [
-  { code: "KG", name: "Kindergarten" },
-  { code: "PRIMARY", name: "Primary School" },
-  { code: "JHS", name: "Junior High School" },
-  { code: "SHS", name: "Senior High School" },
-] as const;
-
-export const EDUCATION_LEVELS = ALL_LEVELS;
-
-/** Best-effort level guess from a class name when no catalog is available. */
-export function inferEducationLevel(className: string | null | undefined): string {
-  if (!className) return "PRIMARY";
-  const norm = className.trim().toLowerCase();
-  if (norm.includes("primary") || norm.includes("basic")) return "PRIMARY";
-  if (norm.includes("jhs") || norm.includes("junior")) return "JHS";
-  if (norm.includes("shs") || norm.includes("senior")) return "SHS";
-  if (norm.includes("kg") || norm.includes("nursery") || norm.includes("kindergarten")) return "KG";
-  return "PRIMARY";
+/** Build once per batch; unknown or conflicting class names fail closed. */
+export function classLevelResolver(classCatalog: readonly LevelRef[]) {
+  const levels = new Map<string, string | null>();
+  for (const row of classCatalog) {
+    const name = key(row.name);
+    const previous = levels.get(name);
+    if (!name || !key(row.levelCode)) continue;
+    if (previous === null || (previous !== undefined && key(previous) !== key(row.levelCode))) {
+      levels.set(name, null);
+    } else {
+      levels.set(name, row.levelCode);
+    }
+  }
+  return (className: string | null | undefined): string | null =>
+    className ? levels.get(key(className)) ?? null : null;
 }
 
 /** Level code of a named class, or null when the class is unknown. */
 export function levelOfClass(classCatalog: LevelRef[], className: string | null | undefined): string | null {
-  if (!className) return null;
-  return classCatalog.find((c) => key(c.name) === key(className))?.levelCode ?? null;
+  return classLevelResolver(classCatalog)(className);
 }
 
 /** Subjects offered in a class — only those of the class's own education level. */
 export function subjectsForClass(subjectCatalog: LevelRef[], classCatalog: LevelRef[], className: string): string[] {
   const lvl = levelOfClass(classCatalog, className);
   if (!lvl) return [];
-  return [...new Set(subjectCatalog.filter((s) => s.levelCode === lvl).map((s) => s.name))];
+  return [...new Set(subjectCatalog.filter((s) => key(s.levelCode) === key(lvl)).map((s) => s.name))];
 }
 
 /**
@@ -73,14 +64,15 @@ export function serializeLevelScope(scope: LevelScope): string {
 export function appliesToLevel(raw: unknown, levelCode: string | null | undefined): boolean {
   const scope = parseLevelScope(raw);
   if (scope.size === 0) return true;
-  return !!levelCode && scope.has(levelCode);
+  return !!levelCode && [...scope.keys()].some((code) => key(code) === key(levelCode));
 }
 
 /** The amount charged at a level: the level override, else the base amount. */
 export function amountForLevel(metadata: Record<string, unknown> | null | undefined, levelCode: string | null | undefined): number {
   const base = Number(metadata?.["amount"] ?? 0) || 0;
   if (!levelCode) return base;
-  const override = parseLevelScope(metadata?.[LEVEL_SCOPE_KEY]).get(levelCode);
+  const override = [...parseLevelScope(metadata?.[LEVEL_SCOPE_KEY])]
+    .find(([code]) => key(code) === key(levelCode))?.[1];
   return override ?? base;
 }
 

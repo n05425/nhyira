@@ -1,11 +1,14 @@
 # Roadmap — Education-level-aware ERP upgrade
 
 - [x] Record the requirement to preserve all existing education-level support; inspect shared level scoping and teaching-level matching without changing application behavior.
-- [ ] Select and scope the first implementation phase — waiting for the open First phase answer.
-- [ ] Complete the selected phase's frontend, server, and schema audit, then implement backward-compatible changes and regression coverage.
-- [ ] Verify authenticated workflows and applicable migrations against the existing connection; record evidence and any unavailable access.
+- [x] Select Phase 1: shared catalog-based education-level resolution, starting with billing and invoices where class-name guesses bypass the configured catalog.
+- [ ] Complete Phase 1's frontend, server, and schema audit, implement catalog-based billing/invoice scope, and add regression coverage.
+- [ ] Verify authenticated workflows against the existing connection; record evidence and any unavailable access. Irreversible migrations wait for explicit go-ahead.
+- [ ] Phase 2: academic records, teaching, assessments, progression and reporting — follow the shared catalog contract; complete Phase 1 first.
+- [ ] Phase 3: level-aware people and operations workflows — follow the same configuration and authorization engines; complete Phase 2 first.
+- [ ] Phase 4: transactional finance, authoritative documents and database integrity/performance — schema changes require explicit go-ahead and verified migration access.
 
-Baseline: the configured education_levels catalog is authoritative; education-levels.ts shares class/subject and financial scope rules. The fallback picker currently lists KG, Primary, JHS and SHS; it must not be treated as the complete catalog or used to discard other configured levels. No application, database or connection changes were made while awaiting phase selection.
+Baseline: the configured education_levels catalog is authoritative; education-levels.ts shares class/subject and financial scope rules. Billing and invoices currently guess a level from class names and expose a four-level picker, so other configured levels can be misclassified. Phase 1 replaces these guesses with school-bound catalog reads without changing database schema, stored data or connection settings.
 
 # Roadmap — Central permission engine
 

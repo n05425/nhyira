@@ -14,7 +14,6 @@ import {
 import { useFinanceConfig } from "@/hooks/useFinanceConfig";
 import { printDocument } from "@/lib/print-document";
 import type { RecordInvoicePaymentInput, IssueInvoiceInput, VoidInvoiceInput } from "@/lib/invoices.schemas";
-import { ALL_LEVELS } from "@/lib/education-levels";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -345,7 +344,7 @@ export function InvoicesManagement() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Levels</SelectItem>
-                {ALL_LEVELS.map((lvl) => (
+                {data.educationLevels.map((lvl) => (
                   <SelectItem key={lvl.code} value={lvl.code}>
                     {lvl.name}
                   </SelectItem>
@@ -415,7 +414,7 @@ export function InvoicesManagement() {
                       <TableCell>
                         <span className="text-xs">{inv.className}</span>
                         <Badge variant="outline" className="ml-1.5 text-[10px]">
-                          {inv.levelCode}
+                          {inv.levelCode || "Unassigned"}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-xs">{inv.term}</TableCell>
@@ -630,7 +629,7 @@ export function InvoicesManagement() {
                   <p className="text-muted-foreground font-semibold uppercase tracking-wide">Billed To</p>
                   <p className="font-bold text-sm mt-0.5">{selectedInvoiceForView.studentName}</p>
                   <p className="text-muted-foreground">Adm #: {selectedInvoiceForView.admissionNumber}</p>
-                  <p className="text-muted-foreground">Class: {selectedInvoiceForView.className} ({selectedInvoiceForView.levelCode})</p>
+                  <p className="text-muted-foreground">Class: {selectedInvoiceForView.className} ({selectedInvoiceForView.levelCode || "Unassigned"})</p>
                 </div>
                 <div className="text-right">
                   <p className="text-muted-foreground font-semibold uppercase tracking-wide">Billing Cycle</p>

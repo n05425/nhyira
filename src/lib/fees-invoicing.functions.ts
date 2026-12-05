@@ -1,12 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertAdmin, logAudit } from "@/lib/admin.server";
-import { resolveProvisionedSchool } from "@/lib/school.server";
+import { loadEducationCatalog } from "@/lib/education-levels.server";
 import { assertPeriodOpen, calendarPeriodEnd, loadCalendar } from "@/lib/academic-calendar.server";
 import { parseCalendar, currentPeriod, writeBlockReason } from "@/lib/academic-calendar";
-import { calculatePaymentStatus } from "@/lib/fees-invoicing";
-import { resolveApplicableFees, type FeeStructureItem } from "@/lib/fees-invoicing";
-import { inferEducationLevel } from "@/lib/education-levels";
+import { calculatePaymentStatus, planBillingRun, type FeeStructureItem } from "@/lib/fees-invoicing";
 import {
   billingRunSchema,
   feeAdjustmentSchema,
@@ -21,17 +19,17 @@ export const getFeesInvoicingOverview = createServerFn({ method: "GET" })
     await assertAdmin(context.supabase, context.userId);
     const { supabase } = context;
 
-    const school = await resolveProvisionedSchool(supabase);
-    const schoolId = school?.id ?? null;
+    const education = await loadEducationCatalog(supabase);
+    const { school } = education;
+    const schoolId = school.id;
 
-    const [activeConfigRes, calRow, studentsRes, classesRes, feesRes, runsRes, userRes] = await Promise.all([
+    const [activeConfigRes, calRow, studentsRes, feesRes, runsRes, userRes] = await Promise.all([
       getActiveFinanceConfig(),
       loadCalendar(supabase),
       supabase
         .from("admissions")
         .select("id, admission_number, student_name, class_admitted, status")
         .order("student_name"),
-      supabase.from("school_classes").select("id, name, level_code").order("name"),
       supabase
         .from("student_fees")
         .select("*, admissions(admission_number, student_name, class_admitted)")
@@ -47,7 +45,7 @@ export const getFeesInvoicingOverview = createServerFn({ method: "GET" })
       supabase.from("profiles").select("role").eq("id", context.userId).single(),
     ]);
 
-    const failure = studentsRes.error ?? classesRes.error ?? feesRes.error ?? runsRes.error;
+    const failure = studentsRes.error ?? feesRes.error ?? runsRes.error;
     if (failure) throw new Error(failure.message);
 
     const academicCalendar = calRow ?? parseCalendar(null);
@@ -89,7 +87,9 @@ export const getFeesInvoicingOverview = createServerFn({ method: "GET" })
       feeStructures,
       categories,
       students: studentsRes.data ?? [],
-      classes: classesRes.data ?? [],
+      classes: education.billingClasses,
+      educationLevels: education.billingLevels,
+      classCatalog: education.billingClassCatalog,
       fees: feesRes.data ?? [],
       billingRuns: runsRes.data ?? [],
       userRole: userRes.data?.role ?? "school_manager",
@@ -109,8 +109,17 @@ export const executeBillingRun = createServerFn({ method: "POST" })
     const blockReason = writeBlockReason(calendar, { period: data.period });
     if (blockReason) throw new Error(blockReason);
 
-    const school = await resolveProvisionedSchool(supabase);
-    if (!school) throw new Error("No provisioned school context found.");
+    const education = await loadEducationCatalog(supabase);
+    const { school } = education;
+    const target = data.targetValue?.trim().toLowerCase();
+    if (data.targetScope === "education_level" &&
+        !education.billingLevels.some((level) => level.code.toLowerCase() === target)) {
+      throw new Error("Select an active education level configured for this school.");
+    }
+    if (data.targetScope === "class" &&
+        !education.billingClasses.some((row) => row.name.trim().toLowerCase() === target)) {
+      throw new Error("Select an active class configured for this school.");
+    }
 
     // Fetch active students
     const { data: students, error: studErr } = await supabase
@@ -142,27 +151,19 @@ export const executeBillingRun = createServerFn({ method: "POST" })
       };
     });
 
-    // Filter students based on targetScope
-    const targetStudents = (students ?? []).filter((s) => {
-      if (!s.class_admitted) return false;
-      if (data.targetScope === "class" && data.targetValue) {
-        return s.class_admitted.trim().toLowerCase() === data.targetValue.trim().toLowerCase();
-      }
-      if (data.targetScope === "education_level" && data.targetValue) {
-        const lvl = inferEducationLevel(s.class_admitted);
-        return lvl.toLowerCase() === data.targetValue.trim().toLowerCase();
-      }
-      return true;
-    });
-
-    if (targetStudents.length === 0) {
+    const plan = planBillingRun(students ?? [], structures, data.targetScope, data.targetValue,
+      data.period, education.billingClassCatalog, data.customAmount);
+    if (plan.unresolvedStudentCount > 0) {
+      throw new Error("Some students have an unknown, inactive or ambiguous class level. Correct their class configuration before billing.");
+    }
+    if (plan.targetStudentCount === 0) {
       throw new Error("No students match the specified scope for billing run.");
     }
 
     const defaultDueDate = data.dueDate || (await calendarPeriodEnd(supabase, data.period)) || null;
 
-    let totalBilled = 0;
-    let studentsBilledCount = 0;
+    const totalBilled = plan.estimatedTotalBilled;
+    const studentsBilledCount = plan.studentsPricedCount;
     const feeInserts: Array<{
       admission_id: string;
       term: string;
@@ -172,27 +173,15 @@ export const executeBillingRun = createServerFn({ method: "POST" })
       status: string;
     }> = [];
 
-    for (const student of targetStudents) {
-      let amountDue = 0;
-      if (data.customAmount !== undefined && data.customAmount > 0) {
-        amountDue = data.customAmount;
-      } else {
-        const resolved = resolveApplicableFees(structures, student.class_admitted, null, data.period);
-        amountDue = resolved.totalDue;
-      }
-
-      if (amountDue > 0) {
+    for (const { student, amount } of plan.charges) {
         feeInserts.push({
           admission_id: student.id,
           term: data.period,
-          amount_due: amountDue,
+          amount_due: amount,
           amount_paid: 0,
           due_date: defaultDueDate,
           status: "pending",
         });
-        totalBilled += amountDue;
-        studentsBilledCount++;
-      }
     }
 
     if (feeInserts.length > 0) {

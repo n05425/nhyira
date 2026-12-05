@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertAdmin, logAudit } from "@/lib/admin.server";
-import { resolveProvisionedSchool } from "@/lib/school.server";
+import { loadEducationCatalog } from "@/lib/education-levels.server";
 import { assertPeriodOpen, calendarPeriodEnd, loadCalendar } from "@/lib/academic-calendar.server";
 import { parseCalendar, currentPeriod, writeBlockReason } from "@/lib/academic-calendar";
 import { calculatePaymentStatus } from "@/lib/fees-invoicing";
@@ -25,17 +25,17 @@ export const getInvoicesOverview = createServerFn({ method: "GET" })
     await assertAdmin(context.supabase, context.userId);
     const { supabase } = context;
 
-    const school = await resolveProvisionedSchool(supabase);
-    const schoolId = school?.id ?? null;
+    const education = await loadEducationCatalog(supabase);
+    const { school } = education;
+    const schoolId = school.id;
 
-    const [activeConfigRes, calRow, studentsRes, classesRes, feesRes, userRes] = await Promise.all([
+    const [activeConfigRes, calRow, studentsRes, feesRes, userRes] = await Promise.all([
       getActiveFinanceConfig(),
       loadCalendar(supabase),
       supabase
         .from("admissions")
         .select("id, admission_number, student_name, class_admitted, status")
         .order("student_name"),
-      supabase.from("school_classes").select("id, name, level_code").order("name"),
       supabase
         .from("student_fees")
         .select("*, admissions(admission_number, student_name, class_admitted)")
@@ -43,7 +43,7 @@ export const getInvoicesOverview = createServerFn({ method: "GET" })
       supabase.from("profiles").select("role").eq("id", context.userId).single(),
     ]);
 
-    const failure = studentsRes.error ?? classesRes.error ?? feesRes.error;
+    const failure = studentsRes.error ?? feesRes.error;
     if (failure) throw new Error(failure.message);
 
     const academicCalendar = calRow ?? parseCalendar(null);
@@ -72,6 +72,8 @@ export const getInvoicesOverview = createServerFn({ method: "GET" })
       feeRecords,
       invoiceNumberingConfig,
       receiptNumberingConfig,
+      new Date().toISOString().slice(0, 10),
+      education.classCatalog,
     );
 
     const summary = calculateInvoiceSummary(invoices);
@@ -95,7 +97,8 @@ export const getInvoicesOverview = createServerFn({ method: "GET" })
       categories,
       paymentMethods,
       students: studentsRes.data ?? [],
-      classes: classesRes.data ?? [],
+      classes: education.classes,
+      educationLevels: education.levels,
       invoices,
       receipts,
       summary,

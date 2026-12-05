@@ -33,7 +33,6 @@ import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 import { useFinanceConfig } from "@/hooks/useFinanceConfig";
 import { printDocument } from "@/lib/print-document";
-import { EDUCATION_LEVELS } from "@/lib/education-levels";
 import {
   calculateBalanceSummary,
   mapStudentFeeLedger,
@@ -149,7 +148,7 @@ export function FeesInvoicingManagement() {
   // Billing Run Preview Calculation
   const dryRunPreview = useMemo(() => {
     if (!data?.students || !data?.feeStructures) {
-      return { targetStudentCount: 0, studentsPricedCount: 0, estimatedTotalBilled: 0, sampleStudents: [] };
+      return { targetStudentCount: 0, studentsPricedCount: 0, estimatedTotalBilled: 0, sampleStudents: [], unresolvedStudentCount: 0 };
     }
     return computeBillingRunPreview(
       data.students,
@@ -157,8 +156,9 @@ export function FeesInvoicingManagement() {
       billingScope,
       billingTargetValue,
       billingPeriod,
+      data.classCatalog,
     );
-  }, [data?.students, data?.feeStructures, billingScope, billingTargetValue, billingPeriod]);
+  }, [data?.students, data?.feeStructures, data?.classCatalog, billingScope, billingTargetValue, billingPeriod]);
 
   // Handle Billing Run Execution
   const handleRunBilling = async () => {
@@ -865,7 +865,10 @@ export function FeesInvoicingManagement() {
 
             <div>
               <Label className="text-xs">Billing Target Scope</Label>
-              <Select value={billingScope} onValueChange={(v: any) => setBillingScope(v)}>
+              <Select value={billingScope} onValueChange={(v: "all" | "education_level" | "class") => {
+                setBillingScope(v);
+                setBillingTargetValue("");
+              }}>
                 <SelectTrigger className="text-sm mt-1">
                   <SelectValue placeholder="Select scope" />
                 </SelectTrigger>
@@ -885,7 +888,7 @@ export function FeesInvoicingManagement() {
                     <SelectValue placeholder="Select education level" />
                   </SelectTrigger>
                   <SelectContent>
-                    {EDUCATION_LEVELS.map((lvl) => (
+                    {data?.educationLevels?.map((lvl: { code: string; name: string }) => (
                       <SelectItem key={lvl.code} value={lvl.code}>
                         {lvl.name} ({lvl.code})
                       </SelectItem>
@@ -944,6 +947,11 @@ export function FeesInvoicingManagement() {
                 <span>Estimated Total Billed:</span>
                 <span className="font-bold text-foreground">{finConfig.money(dryRunPreview.estimatedTotalBilled)}</span>
               </div>
+              {dryRunPreview.unresolvedStudentCount > 0 && (
+                <p role="alert" className="text-destructive">
+                  {dryRunPreview.unresolvedStudentCount} students need a valid class and education level before billing.
+                </p>
+              )}
             </div>
           </div>
 
@@ -951,7 +959,7 @@ export function FeesInvoicingManagement() {
             <Button variant="outline" onClick={() => setIsBillingRunOpen(false)}>
               Cancel
             </Button>
-            <Button permission="create" onClick={handleRunBilling} disabled={executingRun}>
+            <Button permission="create" onClick={handleRunBilling} disabled={executingRun || !data || dryRunPreview.unresolvedStudentCount > 0 || dryRunPreview.targetStudentCount === 0}>
               {executingRun ? "Executing Billing Run..." : "Execute Billing Run"}
             </Button>
           </DialogFooter>

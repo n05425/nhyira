@@ -4,6 +4,7 @@ import {
   mapStudentFeeLedger,
   resolveApplicableFees,
   computeBillingRunPreview,
+  planBillingRun,
   type FeeStructureItem,
   type StudentFeeRecord,
 } from "../lib/fees-invoicing";
@@ -167,14 +168,14 @@ describe("Fees & Invoicing - Applicable Fees & Level Scoping", () => {
   ];
 
   it("applies level pricing override for Primary level class", () => {
-    const resolved = resolveApplicableFees(mockStructures, "Basic 1");
+    const resolved = resolveApplicableFees(mockStructures, "Basic 1", "PRIMARY");
     // Should get Primary tuition override (700) + PTA Levy (100) = 800
     expect(resolved.totalDue).toBe(800);
     expect(resolved.items.find((i) => i.code === "TUIT-BASE")?.amount).toBe(700);
   });
 
   it("applies level pricing override and class specific fee for JHS 1", () => {
-    const resolved = resolveApplicableFees(mockStructures, "JHS 1");
+    const resolved = resolveApplicableFees(mockStructures, "JHS 1", "JHS");
     // Should get JHS tuition override (900) + PTA Levy (100) + JHS Science Lab (150) = 1150
     expect(resolved.totalDue).toBe(1150);
     expect(resolved.items).toHaveLength(3);
@@ -182,6 +183,11 @@ describe("Fees & Invoicing - Applicable Fees & Level Scoping", () => {
 });
 
 describe("Fees & Invoicing - Billing Run Simulation", () => {
+  const classCatalog = [
+    { name: "Basic 1", levelCode: "PRIMARY" },
+    { name: "Basic 2", levelCode: "PRIMARY" },
+    { name: "JHS 1", levelCode: "JHS" },
+  ];
   const students = [
     { id: "s1", student_name: "Student One", class_admitted: "Basic 1" },
     { id: "s2", student_name: "Student Two", class_admitted: "Basic 2" },
@@ -198,25 +204,46 @@ describe("Fees & Invoicing - Billing Run Simulation", () => {
   ];
 
   it("computes dry-run preview for whole school scope", () => {
-    const preview = computeBillingRunPreview(students, structures, "all");
+    const preview = computeBillingRunPreview(students, structures, "all", undefined, undefined, classCatalog);
     expect(preview.targetStudentCount).toBe(3);
     expect(preview.studentsPricedCount).toBe(3);
     expect(preview.estimatedTotalBilled).toBe(1500);
   });
 
   it("computes dry-run preview filtered by specific class", () => {
-    const preview = computeBillingRunPreview(students, structures, "class", "Basic 1");
+    const preview = computeBillingRunPreview(students, structures, "class", "Basic 1", undefined, classCatalog);
     expect(preview.targetStudentCount).toBe(1);
     expect(preview.estimatedTotalBilled).toBe(500);
   });
 
   it("computes dry-run preview filtered by education level", () => {
-    const previewPrimary = computeBillingRunPreview(students, structures, "education_level", "PRIMARY");
+    const previewPrimary = computeBillingRunPreview(students, structures, "education_level", "PRIMARY", undefined, classCatalog);
     expect(previewPrimary.targetStudentCount).toBe(2);
     expect(previewPrimary.estimatedTotalBilled).toBe(1000);
 
-    const previewJhs = computeBillingRunPreview(students, structures, "education_level", "JHS");
+    const previewJhs = computeBillingRunPreview(students, structures, "education_level", "JHS", undefined, classCatalog);
     expect(previewJhs.targetStudentCount).toBe(1);
     expect(previewJhs.estimatedTotalBilled).toBe(500);
+  });
+  it("uses the same catalog-derived scope and level pricing for preview and execution", () => {
+    const learners = [{ id: "ter-1", student_name: "Student", class_admitted: "Basic Engineering" }];
+    const catalog = [{ name: "Basic Engineering", levelCode: "tertiary" }];
+    const fees = [{ code: "TUITION", name: "Tuition", fee_category: "tuition", amount: 800, levels: "primary:700,tertiary:2200" }];
+    const preview = computeBillingRunPreview(learners, fees, "education_level", "tertiary", "Term 1", catalog);
+    const plan = planBillingRun(learners, fees, "education_level", "tertiary", "Term 1", catalog);
+    expect(preview.targetStudentCount).toBe(1);
+    expect(preview.estimatedTotalBilled).toBe(2200);
+    expect(plan.charges[0]?.amount).toBe(2200);
+    expect(plan.estimatedTotalBilled).toBe(preview.estimatedTotalBilled);
+  });
+  it("reports unresolved classes and never prices them even for a custom amount", () => {
+    const plan = planBillingRun(students, structures, "all", undefined, undefined, [], 5000);
+    expect(plan.unresolvedStudentCount).toBe(3);
+    expect(plan.charges).toEqual([]);
+    expect(plan.estimatedTotalBilled).toBe(0);
+  });
+  it("does not expand a missing specific target to the whole school", () => {
+    expect(planBillingRun(students, structures, "education_level", "", undefined, classCatalog).targetStudentCount).toBe(0);
+    expect(planBillingRun(students, structures, "class", "", undefined, classCatalog).targetStudentCount).toBe(0);
   });
 });

@@ -8,7 +8,8 @@
 
 import { calculatePaymentStatus, type PaymentStatus } from "./fees-invoicing";
 import { formatNumber, previewNumber } from "./numbering";
-import { inferEducationLevel } from "./education-levels";
+import { classLevelResolver } from "./education-levels";
+import type { LevelRef } from "./teaching-levels";
 import type { StudentFeeRecord } from "./fees-invoicing";
 
 export type InvoiceStatus = PaymentStatus | "void";
@@ -117,9 +118,11 @@ export function mapFeesToInvoices(
   invoiceNumberingConfig: NumberingTemplateConfig = DEFAULT_INVOICE_NUMBERING,
   receiptNumberingConfig: NumberingTemplateConfig = DEFAULT_RECEIPT_NUMBERING,
   todayStr = new Date().toISOString().slice(0, 10),
+  classCatalog: readonly LevelRef[] = [],
 ): { invoices: InvoiceRecord[]; receipts: ReceiptRecord[] } {
   const invoices: InvoiceRecord[] = [];
   const receipts: ReceiptRecord[] = [];
+  const resolveLevel = classLevelResolver(classCatalog);
 
   let seqCounter = invoiceNumberingConfig.sequenceStart;
   let receiptCounter = receiptNumberingConfig.sequenceStart;
@@ -139,7 +142,7 @@ export function mapFeesToInvoices(
     seqCounter++;
 
     const className = r.admissions?.class_admitted ?? "Unassigned";
-    const levelCode = inferEducationLevel(className);
+    const levelCode = resolveLevel(className) ?? "";
 
     const lineItems: InvoiceLineItem[] = [
       {

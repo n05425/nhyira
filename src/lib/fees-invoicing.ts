@@ -30,7 +30,8 @@ import {
   coverageApplies,
   type AcademicCalendar,
 } from "./academic-calendar";
-import { amountForLevel, appliesToLevel, inferEducationLevel } from "./education-levels";
+import { amountForLevel, appliesToLevel, classLevelResolver } from "./education-levels";
+import type { LevelRef } from "./teaching-levels";
 
 export interface StudentFeeRecord {
   id: string;
@@ -180,7 +181,7 @@ function normalizeLevelScope(levels: Record<string, number> | string | undefined
   if (typeof levels === "string") return levels;
   if (typeof levels === "object") {
     return Object.entries(levels)
-      .map(([k, v]) => (v === null || v === undefined ? k.toUpperCase() : `${k.toUpperCase()}:${v}`))
+      .map(([k, v]) => (v === null || v === undefined ? k : `${k}:${v}`))
       .join(",");
   }
   return String(levels);
@@ -197,7 +198,7 @@ export function resolveApplicableFees(
   periodName?: string,
 ): { items: FeeStructureItem[]; totalDue: number } {
   const normClass = targetClass.trim().toLowerCase();
-  const effectiveLevel = targetLevelCode || inferEducationLevel(targetClass);
+  const effectiveLevel = targetLevelCode ?? null;
 
   const applicable: FeeStructureItem[] = [];
   let totalDue = 0;
@@ -242,40 +243,49 @@ export function resolveApplicableFees(
 /**
  * Simulates a billing run dry-run calculation against eligible active students.
  */
-export function computeBillingRunPreview(
+export function planBillingRun(
   students: Array<{ id: string; student_name: string; class_admitted: string }>,
   structures: FeeStructureItem[],
   targetScope: "all" | "education_level" | "class",
   targetValue?: string,
   periodName?: string,
+  classCatalog: readonly LevelRef[] = [],
+  customAmount?: number,
 ) {
+  const resolveLevel = classLevelResolver(classCatalog);
+  const target = targetValue?.trim().toLowerCase();
   const filteredStudents = students.filter((s) => {
-    if (!s.class_admitted) return false;
-    if (targetScope === "class" && targetValue) {
-      return s.class_admitted.trim().toLowerCase() === targetValue.trim().toLowerCase();
+    if (targetScope === "class") {
+      return !!target && s.class_admitted.trim().toLowerCase() === target;
     }
-    if (targetScope === "education_level" && targetValue) {
-      const lvl = inferEducationLevel(s.class_admitted);
-      return lvl.toLowerCase() === targetValue.trim().toLowerCase();
+    if (targetScope === "education_level") {
+      return !!target && resolveLevel(s.class_admitted)?.trim().toLowerCase() === target;
     }
     return true;
   });
 
-  let totalBilled = 0;
-  let studentsPricedCount = 0;
-
-  for (const s of filteredStudents) {
-    const { totalDue } = resolveApplicableFees(structures, s.class_admitted, null, periodName);
-    if (totalDue > 0) {
-      studentsPricedCount++;
-      totalBilled += totalDue;
-    }
-  }
+  const unresolvedStudents = filteredStudents.filter((s) => !resolveLevel(s.class_admitted));
+  const charges = filteredStudents.flatMap((student) => {
+    const level = resolveLevel(student.class_admitted);
+    if (!level) return [];
+    const amount = customAmount !== undefined && customAmount > 0
+      ? customAmount
+      : resolveApplicableFees(structures, student.class_admitted, level, periodName).totalDue;
+    return amount > 0 ? [{ student, levelCode: level, amount }] : [];
+  });
 
   return {
     targetStudentCount: filteredStudents.length,
-    studentsPricedCount,
-    estimatedTotalBilled: totalBilled,
+    studentsPricedCount: charges.length,
+    estimatedTotalBilled: charges.reduce((sum, charge) => sum + charge.amount, 0),
     sampleStudents: filteredStudents.slice(0, 5),
+    unresolvedStudentCount: unresolvedStudents.length,
+    charges,
   };
+}
+
+/** Preview and execution share the exact same target and pricing plan. */
+export function computeBillingRunPreview(...args: Parameters<typeof planBillingRun>) {
+  const { charges: _charges, ...preview } = planBillingRun(...args);
+  return preview;
 }

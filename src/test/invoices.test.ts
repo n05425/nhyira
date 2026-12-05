@@ -64,7 +64,10 @@ describe("Invoices Module - Pure Domain Logic & Formatting", () => {
       },
     ];
 
-    const { invoices, receipts } = mapFeesToInvoices(rawFees);
+    const { invoices, receipts } = mapFeesToInvoices(rawFees, undefined, undefined, "2025-01-15", [
+      { name: "Primary 1", levelCode: "PRIMARY" },
+      { name: "JHS 1", levelCode: "JHS" },
+    ]);
 
     expect(invoices.length).toBe(2);
     expect(invoices[0]!.studentName).toBe("Kofi Mensah");
@@ -78,6 +81,21 @@ describe("Invoices Module - Pure Domain Logic & Formatting", () => {
     expect(receipts.length).toBe(2);
     expect(receipts[0]!.amountPaid).toBe(400);
     expect(receipts[1]!.amountPaid).toBe(1200);
+  });
+
+  it("uses the configured level rather than the class name and preserves unresolved invoices", () => {
+    const fees: StudentFeeRecord[] = [{
+      id: "fee-custom", admission_id: "adm-custom", term: "Semester 1", amount_due: 2200,
+      amount_paid: 0, status: "pending", due_date: null, created_at: "2026-12-01", updated_at: "2026-12-01",
+      admissions: { admission_number: "A1", student_name: "Learner", class_admitted: "Primary Engineering" },
+    }];
+    const mapped = mapFeesToInvoices(fees, undefined, undefined, "2026-12-05", [{ name: "Primary Engineering", levelCode: "tertiary" }]);
+    expect(mapped.invoices[0]?.levelCode).toBe("tertiary");
+    expect(filterInvoices(mapped.invoices, { levelCode: "tertiary" })).toHaveLength(1);
+    const unresolved = mapFeesToInvoices(fees, undefined, undefined, "2026-12-05", []);
+    expect(unresolved.invoices).toHaveLength(1);
+    expect(unresolved.invoices[0]?.levelCode).toBe("");
+    expect(unresolved.invoices[0]?.amountDue).toBe(2200);
   });
 
   it("calculates accurate summary totals and collection rate", () => {
